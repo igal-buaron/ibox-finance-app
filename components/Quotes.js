@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Plus, X, FileText, Check, Download, Loader2, Share2, Copy } from "lucide-react";
 import {
   COLORS, shadowSm, shadowMd,
@@ -7,6 +7,7 @@ import {
   BottomSheet, FieldLabel, inputStyle, ConfirmDelete,
 } from "./shared";
 import QuoteDocument, { fmtILS } from "./QuoteDocument";
+import { buildQuotePdf, quotePdfFileName } from "../lib/quotePdf";
 
 function ItemDetailsInput({ details, onAdd, onRemove }) {
   const [draft, setDraft] = useState("");
@@ -360,28 +361,62 @@ function toWhatsAppDigits(phone) {
 function QuotePreview({ quote, onClose, onAccept, onDelete }) {
   const printRef = useRef(null);
   const [downloading, setDownloading] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [copied, setCopied] = useState(false);
   const accepted = quote.status === "accepted";
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/quote/${quote.id}` : "";
   const waDigits = toWhatsAppDigits(quote.clientPhone);
   const waMessage = `שלום ${quote.clientName}, מצורפת הצעת המחיר מ-I-BOX EVENTS: ${shareUrl}`;
 
+  const pdfFileName = quotePdfFileName(quote);
+  const buildPdf = () => buildQuotePdf(printRef.current);
+
   const handleDownload = async () => {
     setDownloading(true);
     try {
-      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-        import("html2canvas"),
-        import("jspdf"),
-      ]);
-      const canvas = await html2canvas(printRef.current, { scale: 2, backgroundColor: "#ffffff" });
-      const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF({ unit: "px", format: [canvas.width, canvas.height] });
-      pdf.addImage(imgData, "PNG", 0, 0, canvas.width, canvas.height);
-      pdf.save(`הצעת-מחיר-${quote.clientName}.pdf`);
+      (await buildPdf()).save(pdfFileName);
     } catch (e) {
       alert("יצירת ה-PDF נכשלה, נסה שוב");
     } finally {
       setDownloading(false);
+    }
+  };
+
+  // שולח את קובץ ה-PDF עצמו דרך חלון השיתוף של הטלפון (וואטסאפ וכו'), עם הקישור לחתימה בהודעה
+  const canShareFiles =
+    typeof navigator !== "undefined" &&
+    navigator.canShare &&
+    navigator.canShare({ files: [new File([""], "x.pdf", { type: "application/pdf" })] });
+
+  // באייפון חייבים לפתוח את חלון השיתוף מיד אחרי הלחיצה, לכן מכינים את הקובץ מראש
+  const [pdfFile, setPdfFile] = useState(null);
+  useEffect(() => {
+    if (!canShareFiles) return;
+    let cancelled = false;
+    buildPdf()
+      .then((pdf) => {
+        if (!cancelled) setPdfFile(new File([pdf.output("blob")], pdfFileName, { type: "application/pdf" }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quote]);
+
+  const handleSharePdf = async () => {
+    if (!pdfFile) return;
+    setSharing(true);
+    try {
+      const file = pdfFile;
+      await navigator.share({
+        files: [file],
+        text: `שלום ${quote.clientName}, מצורפת הצעת המחיר מ-I-BOX EVENTS.\nלאישור וחתימה על ההצעה: ${shareUrl}`,
+      });
+    } catch (e) {
+      if (e?.name !== "AbortError") alert("השיתוף נכשל, אפשר להוריד את ה-PDF ולשלוח ידנית");
+    } finally {
+      setSharing(false);
     }
   };
 
@@ -397,7 +432,24 @@ function QuotePreview({ quote, onClose, onAccept, onDelete }) {
 
   return (
     <BottomSheet title="הצעת מחיר" onClose={onClose}>
-      <QuoteDocument quote={quote} innerRef={printRef} />
+      <QuoteDocument quote={quote} />
+      <div aria-hidden="true" style={{ position: "fixed", top: 0, left: -10000, pointerEvents: "none" }}>
+        <QuoteDocument quote={quote} innerRef={printRef} width={794} />
+      </div>
+
+      {canShareFiles && (
+        <div className="flex gap-2 mt-4 mb-2">
+          <button
+            onClick={handleSharePdf}
+            disabled={sharing || !pdfFile}
+            className="flex-1 py-3 rounded-xl font-semibold flex items-center justify-center gap-1.5 text-white"
+            style={{ backgroundColor: "#25D366" }}
+          >
+            {sharing || !pdfFile ? <Loader2 size={16} className="animate-spin" /> : <Share2 size={16} />}
+            {pdfFile ? "שליחת ההצעה ללקוח כ-PDF" : "מכין את קובץ ה-PDF..."}
+          </button>
+        </div>
+      )}
 
       <div className="rounded-xl p-2.5 mt-4 mb-3 flex items-center gap-2" style={{ backgroundColor: COLORS.surfaceSoft, border: `1px solid ${COLORS.border}` }}>
         <span className="flex-1 text-xs truncate" style={{ color: COLORS.textMuted, direction: "ltr", textAlign: "right" }}>{shareUrl}</span>
@@ -412,10 +464,10 @@ function QuotePreview({ quote, onClose, onAccept, onDelete }) {
             href={`https://wa.me/${waDigits}?text=${encodeURIComponent(waMessage)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 py-3 rounded-xl font-semibold flex items-center justify-center gap-1.5 text-white"
-            style={{ backgroundColor: "#25D366" }}
+            className="flex-1 py-3 rounded-xl font-semibold flex items-center justify-center gap-1.5"
+            style={canShareFiles ? { backgroundColor: COLORS.surfaceSoft, color: COLORS.textPrimary, border: `1px solid ${COLORS.border}` } : { backgroundColor: "#25D366", color: "#fff" }}
           >
-            <Share2 size={16} /> שליחת קישור בוואטסאפ ללקוח
+            <Share2 size={16} /> {canShareFiles ? "שליחת קישור בלבד בוואטסאפ" : "שליחת קישור בוואטסאפ ללקוח"}
           </a>
         ) : (
           <button
@@ -436,7 +488,7 @@ function QuotePreview({ quote, onClose, onAccept, onDelete }) {
           style={{ backgroundColor: COLORS.surfaceSoft, color: COLORS.textPrimary, border: `1px solid ${COLORS.border}` }}
         >
           {downloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-          הורדה כ-PDF (אופציונלי)
+          הורדה כ-PDF
         </button>
       </div>
 

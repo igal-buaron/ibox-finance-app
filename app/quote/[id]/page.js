@@ -1,6 +1,7 @@
 import { redis } from "../../../lib/redis";
 import QuoteDocument from "../../../components/QuoteDocument";
 import SignaturePad from "../../../components/SignaturePad";
+import QuotePdfDownload from "../../../components/QuotePdfDownload";
 
 export default async function PublicQuotePage(props) {
   const params = await props.params;
@@ -29,6 +30,7 @@ export default async function PublicQuotePage(props) {
     <div dir="rtl" style={{ minHeight: "100vh", backgroundColor: "#FAF7EF", padding: "24px 16px" }}>
       <div style={{ maxWidth: 480, margin: "0 auto" }} className="space-y-4">
         <QuoteDocument quote={quote} />
+        <QuotePdfDownload quote={quote} />
         {quote.status !== "accepted" && !quote.signature && <SignaturePad quoteId={quote.id} />}
       </div>
     </div>

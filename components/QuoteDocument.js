@@ -1,9 +1,10 @@
 import React from "react";
-import { COLORS, fmtDate } from "../lib/theme";
+import { fmtDate } from "../lib/theme";
 
 // פרטי העסק שמופיעים על גבי כל הצעת מחיר
 export const BUSINESS = {
   name: "I-BOX EVENTS",
+  tagline: "אטרקציות ובידור לאירועים",
   ownerName: "יגאל בוארון",
   email: "iboxattraction@gmail.com",
   phone: "052-8606446",
@@ -19,114 +20,153 @@ export const DEFAULT_TERMS = [
   "ההצעה תקפה ל-14 יום ממועד הוצאתה.",
 ];
 
-export const fmtILS = (n) => `₪ ${Math.round(n || 0).toLocaleString("he-IL")}`;
+export const fmtILS = (n) => `₪${Math.round(n || 0).toLocaleString("he-IL")}`;
 
-// תוכן הצעת המחיר עצמה - משותף בין התצוגה בתוך האפליקציה לבין עמוד השיתוף הציבורי
-export default function QuoteDocument({ quote, innerRef }) {
-  const total = quote.items.reduce((s, it) => s + it.price, 0);
-  const dark = "#211E1A";
+const INK = "#111111";
+const GOLD = "#C9A227";
+const GOLD_TEXT = "#A88414";
+const CARD = "#F4F1EA";
+const MUTED = "#6B665C";
+const LINE = "#E6E1D6";
+const GREEN = "#2E7D32";
+
+const fmtDots = (d) => (d ? fmtDate(d).replace(/\//g, ".") : "");
+const hoursOf = (it) => (it.hoursFrom || it.hoursTo ? `${it.hoursFrom || "?"}–${it.hoursTo || "?"}` : "");
+
+function InfoCard({ title, rows }) {
+  return (
+    <div style={{ flex: 1, minWidth: 0, backgroundColor: CARD, borderRadius: 8, padding: "12px 14px" }}>
+      <p style={{ margin: "0 0 8px", fontSize: 12, fontWeight: 700, color: GOLD_TEXT }}>{title}</p>
+      {rows
+        .filter(([, value]) => value)
+        .map(([label, value, ltr]) => (
+          <p key={label} style={{ margin: "0 0 4px", fontSize: 13, lineHeight: 1.5 }}>
+            <b>{label}:</b>{" "}
+            {ltr ? <span dir="ltr" style={{ unicodeBidi: "isolate", whiteSpace: "nowrap" }}>{value}</span> : value}
+          </p>
+        ))}
+    </div>
+  );
+}
+
+// תוכן הצעת המחיר עצמה - משותף לתצוגה באפליקציה, לעמוד ששולחים ללקוח ולקובץ ה-PDF
+export default function QuoteDocument({ quote, innerRef, width }) {
+  const items = quote.items || [];
+  const total = items.reduce((s, it) => s + (it.price || 0) * (it.quantity || 1), 0);
+  // אם לכל הפריטים אותן שעות - מציגים אותן בפרטי האירוע, אחרת ליד כל פריט
+  const hourRanges = [...new Set(items.map(hoursOf).filter(Boolean))];
+  const sharedHours = hourRanges.length === 1 ? hourRanges[0] : "";
+  const th = { padding: "9px 10px", fontSize: 12, fontWeight: 700, color: "#fff", textAlign: "right" };
 
   return (
     <div
       ref={innerRef}
       dir="rtl"
-      className="rounded-2xl p-5 relative overflow-hidden"
-      style={{ backgroundColor: "#fff", border: `1px solid ${COLORS.border}` }}
+      style={{
+        backgroundColor: "#fff",
+        color: INK,
+        borderRadius: width ? 0 : 16,
+        border: width ? "none" : `1px solid ${LINE}`,
+        padding: width ? "48px 56px" : "20px 18px",
+        width: width || "auto",
+        boxSizing: "border-box",
+      }}
     >
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage: "url(/quote-bg.jpg)",
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          opacity: 0.18,
-        }}
-      />
-      <div className="relative">
-      <div className="grid grid-cols-2 gap-y-1.5 gap-x-3 mb-5 text-sm">
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, paddingBottom: 10, borderBottom: `3px solid ${INK}`, marginBottom: 16 }}>
         <div>
-          <p><b>לכבוד:</b> {quote.clientName}</p>
-          {quote.clientPhone && <p><b>טלפון:</b> {quote.clientPhone}</p>}
-          {quote.eventType && <p><b>סוג אירוע:</b> {quote.eventType}</p>}
+          <p style={{ margin: 0, fontSize: width ? 34 : 24, fontWeight: 800, letterSpacing: 1, lineHeight: 1.1, direction: "ltr", textAlign: "right" }}>
+            I-BOX <span style={{ color: GOLD }}>EVENTS</span>
+          </p>
+          <p style={{ margin: "4px 0 0", fontSize: 11, color: MUTED }}>{BUSINESS.tagline}</p>
         </div>
-        <div>
-          {quote.location && <p><b>מיקום:</b> {quote.location}</p>}
-          <p><b>תאריך אירוע:</b> {fmtDate(quote.date)}</p>
+        <p style={{ margin: 0, fontSize: width ? 22 : 17, fontWeight: 800 }}>הצעת מחיר</p>
+      </div>
+
+      <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
+        <InfoCard
+          title="פרטי הלקוח"
+          rows={[
+            ["שם", quote.clientName],
+            ["טלפון", quote.clientPhone, true],
+          ]}
+        />
+        <InfoCard
+          title="פרטי האירוע"
+          rows={[
+            ["סוג אירוע", quote.eventType],
+            ["מקום", quote.location],
+            ["תאריך", fmtDots(quote.date), true],
+            ["שעות פעילות", sharedHours, true],
+          ]}
+        />
+      </div>
+
+      <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 14 }}>
+        <thead>
+          <tr style={{ backgroundColor: INK }}>
+            <th style={th}>תיאור השירות</th>
+            <th style={{ ...th, width: 48, textAlign: "center", borderRight: "1px solid #444" }}>כמות</th>
+            <th style={{ ...th, width: 72, textAlign: "center", borderRight: "1px solid #444" }}>מחיר</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((it) => (
+            <tr key={it.id} style={{ borderBottom: `1px solid ${LINE}`, verticalAlign: "top" }}>
+              <td style={{ padding: "10px 10px 12px" }}>
+                <p style={{ margin: "0 0 6px", fontSize: 13, fontWeight: 700 }}>{it.description}</p>
+                {!sharedHours && hoursOf(it) && (
+                  <p style={{ margin: "0 0 4px", fontSize: 12, color: MUTED }}>שעות פעילות: <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{hoursOf(it)}</span></p>
+                )}
+                {(it.details || []).map((d, idx) => (
+                  <p key={idx} style={{ margin: "0 0 3px", fontSize: 12, lineHeight: 1.5, display: "flex", gap: 6 }}>
+                    <span>•</span>
+                    <span>{d}</span>
+                  </p>
+                ))}
+              </td>
+              <td style={{ padding: "10px 4px", fontSize: 13, textAlign: "center" }}>{it.quantity || 1}</td>
+              <td style={{ padding: "10px 4px", fontSize: 13, textAlign: "center", whiteSpace: "nowrap" }}>{fmtILS(it.price)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 20 }}>
+        <div style={{ backgroundColor: INK, color: "#fff", borderRadius: 6, padding: "10px 16px" }}>
+          <p style={{ margin: 0, fontSize: 16, fontWeight: 800, whiteSpace: "nowrap" }}>סה"כ לתשלום: {fmtILS(total)}</p>
+          <p style={{ margin: "2px 0 0", fontSize: 10, color: "#ccc" }}>המחיר כולל מע"מ</p>
         </div>
       </div>
 
-      <div className="space-y-3 mb-4">
-        {quote.items.map((it) => (
-          <div key={it.id} className="rounded-lg overflow-hidden">
-            <div className="flex items-center justify-between px-3 py-2" style={{ backgroundColor: dark }}>
-              <span className="font-bold text-sm" style={{ color: COLORS.gold }}>{fmtILS(it.price)}</span>
-              <span className="font-bold text-sm" style={{ color: "#fff" }}>{it.description}</span>
-            </div>
-            {((it.details && it.details.length > 0) || it.hoursFrom || it.hoursTo) && (
-              <div className="px-4 py-2" style={{ backgroundColor: COLORS.surfaceSoft }}>
-                {(it.hoursFrom || it.hoursTo) && (
-                  <p className="text-xs font-semibold mb-1" style={{ color: COLORS.textPrimary }}>
-                    שעות פעילות: {it.hoursFrom || "?"} - {it.hoursTo || "?"}
-                  </p>
-                )}
-                {it.details && it.details.length > 0 && (
-                  <ul className="space-y-1">
-                    {it.details.map((d, idx) => (
-                      <li key={idx} className="flex items-center justify-end gap-1.5 text-xs">
-                        <span>{d}</span>
-                        <span style={{ color: COLORS.gold }}>◆</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
-          </div>
+      <div style={{ marginBottom: 16 }}>
+        <p style={{ margin: "0 0 8px", paddingBottom: 6, fontSize: 13, fontWeight: 800, borderBottom: `1px solid ${GOLD}` }}>תנאים</p>
+        {[...DEFAULT_TERMS, ...(quote.notes ? [quote.notes] : [])].map((t, idx) => (
+          <p key={idx} style={{ margin: "0 0 4px", fontSize: 12, lineHeight: 1.5, display: "flex", gap: 6 }}>
+            <span>•</span>
+            <span>{t}</span>
+          </p>
         ))}
       </div>
 
-      <div className="flex items-center justify-between px-3 py-2.5 rounded-lg mb-4" style={{ backgroundColor: dark }}>
-        <span className="font-bold text-sm" style={{ color: COLORS.gold }}>{fmtILS(total)}</span>
-        <span className="font-bold text-sm" style={{ color: COLORS.gold }}>סה"כ לתשלום (כולל מע"מ)</span>
-      </div>
-
-      <div className="mb-4">
-        <p className="font-semibold text-sm text-center mb-2">תנאים כלליים</p>
-        <ul className="space-y-1">
-          {DEFAULT_TERMS.map((t, idx) => (
-            <li key={idx} className="flex items-start justify-end gap-1.5 text-xs">
-              <span className="text-right">{t}</span>
-              <span className="shrink-0">•</span>
-            </li>
-          ))}
-          {quote.notes && (
-            <li className="flex items-start justify-end gap-1.5 text-xs">
-              <span className="text-right">{quote.notes}</span>
-              <span className="shrink-0">•</span>
-            </li>
-          )}
-        </ul>
-      </div>
-
-      {quote.signature && (
-        <div className="mb-4 rounded-xl p-3" style={{ backgroundColor: COLORS.incomeTint }}>
-          <p className="text-xs font-semibold mb-2 text-center" style={{ color: COLORS.income }}>
-            נחתם ואושר על ידי הלקוח{quote.signedAt ? ` · ${fmtDate(quote.signedAt)}` : ""}
+      {(quote.signature || quote.status === "accepted") && (
+        <div style={{ border: `1.5px solid ${GREEN}`, borderRadius: 6, padding: "10px 12px", marginBottom: 16 }}>
+          <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: GREEN }}>
+            ✔ {quote.signature ? "ההצעה אושרה ונחתמה על ידי הלקוח" : "ההצעה אושרה"}
+            {quote.signedAt ? ` בתאריך ${fmtDots(quote.signedAt)}` : ""}
           </p>
-          <img src={quote.signature} alt="חתימת הלקוח" className="mx-auto" style={{ maxHeight: 80, backgroundColor: "#fff", borderRadius: 8 }} />
+          {quote.signature && (
+            <img src={quote.signature} alt="חתימת הלקוח" style={{ display: "block", maxHeight: 70, marginTop: 8 }} />
+          )}
         </div>
       )}
 
-      <p className="text-sm mb-0.5">בברכה,</p>
-      <p className="text-sm font-bold mb-3">{BUSINESS.name} | {BUSINESS.ownerName}</p>
-
-      <div style={{ borderTop: `1px solid ${COLORS.gold}` }} className="pt-2">
-        <p className="text-center text-xs" style={{ color: COLORS.textMuted }}>
-          {BUSINESS.email} | {BUSINESS.phone} | ח.פ {BUSINESS.companyId} | {BUSINESS.name}
+      <div style={{ borderTop: `1px solid ${LINE}`, paddingTop: 10, textAlign: "center", fontSize: 11, color: MUTED, lineHeight: 1.6 }}>
+        <p style={{ margin: 0 }}>
+          {BUSINESS.name} · {BUSINESS.ownerName} · ח.פ {BUSINESS.companyId}
         </p>
-      </div>
+        <p style={{ margin: 0 }}>
+          <span style={{ direction: "ltr", unicodeBidi: "isolate" }}>{BUSINESS.email}</span> · {BUSINESS.phone}
+        </p>
       </div>
     </div>
   );
