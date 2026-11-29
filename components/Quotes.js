@@ -8,6 +8,7 @@ import {
 } from "./shared";
 import QuoteDocument, { fmtILS } from "./QuoteDocument";
 import { buildQuotePdf, quotePdfFileName } from "../lib/quotePdf";
+import { BUSINESS } from "../lib/business";
 
 function ItemDetailsInput({ details, onAdd, onRemove }) {
   const [draft, setDraft] = useState("");
@@ -366,7 +367,7 @@ function QuotePreview({ quote, onClose, onAccept, onDelete }) {
   const accepted = quote.status === "accepted";
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/quote/${quote.id}` : "";
   const waDigits = toWhatsAppDigits(quote.clientPhone);
-  const waMessage = `שלום ${quote.clientName}, מצורפת הצעת המחיר מ-I-BOX EVENTS: ${shareUrl}`;
+  const waMessage = `שלום ${quote.clientName}, מצורפת הצעת המחיר ${BUSINESS.fromName}: ${shareUrl}`;
 
   const pdfFileName = quotePdfFileName(quote);
   const buildPdf = () => buildQuotePdf(printRef.current);
@@ -411,7 +412,7 @@ function QuotePreview({ quote, onClose, onAccept, onDelete }) {
       const file = pdfFile;
       await navigator.share({
         files: [file],
-        text: `שלום ${quote.clientName}, מצורפת הצעת המחיר מ-I-BOX EVENTS.\nלאישור וחתימה על ההצעה: ${shareUrl}`,
+        text: `שלום ${quote.clientName}, מצורפת הצעת המחיר ${BUSINESS.fromName}.\nלאישור וחתימה על ההצעה: ${shareUrl}`,
       });
     } catch (e) {
       if (e?.name !== "AbortError") alert("השיתוף נכשל, אפשר להוריד את ה-PDF ולשלוח ידנית");

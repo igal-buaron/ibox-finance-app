@@ -1,14 +1,6 @@
 import React from "react";
 import { COLORS, fmtDate } from "../lib/theme";
-
-// פרטי העסק שמופיעים על גבי כל הצעת מחיר
-export const BUSINESS = {
-  name: "I-BOX EVENTS",
-  ownerName: "יגאל בוארון",
-  email: "iboxattraction@gmail.com",
-  phone: "052-8606446",
-  companyId: "325187193",
-};
+import { BUSINESS as DEFAULT_BUSINESS } from "../lib/business";
 
 export const DEFAULT_TERMS = [
   "אין צורך במקדמה.",
@@ -23,7 +15,8 @@ export const fmtILS = (n) => `₪ ${Math.round(n || 0).toLocaleString("he-IL")}`
 
 // תוכן הצעת המחיר עצמה - משותף לתצוגה באפליקציה, לעמוד ששולחים ללקוח ולקובץ ה-PDF.
 // width - רוחב קבוע (פיקסלים) לעותק שממנו נוצר קובץ PDF בגודל A4.
-export default function QuoteDocument({ quote, innerRef, width }) {
+// business - פרטי העסק (ברירת מחדל: הפרופיל של האתר הזה).
+export default function QuoteDocument({ quote, innerRef, width, business: BUSINESS = DEFAULT_BUSINESS }) {
   const total = quote.items.reduce((s, it) => s + it.price, 0);
   const dark = "#211E1A";
 
@@ -43,13 +36,20 @@ export default function QuoteDocument({ quote, innerRef, width }) {
         style={{
           position: "absolute",
           inset: 0,
-          backgroundImage: "url(/quote-bg.jpg)",
+          backgroundImage: `url(${BUSINESS.quoteBg})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
           opacity: 0.18,
         }}
       />
       <div className="relative">
+      {BUSINESS.logo && (
+        <div className="flex justify-center mb-4">
+          <div style={{ width: width ? 150 : 110, height: width ? 146 : 107, overflow: "hidden", borderRadius: "50%" }}>
+            <img src={BUSINESS.logo} alt={BUSINESS.name} style={{ width: "100%", display: "block" }} />
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-y-1.5 gap-x-3 mb-5 text-sm">
         <div>
           <p><b>לכבוד:</b> {quote.clientName}</p>
@@ -129,7 +129,7 @@ export default function QuoteDocument({ quote, innerRef, width }) {
 
       <div style={{ borderTop: `1px solid ${COLORS.gold}` }} className="pt-2">
         <p className="text-center text-xs" style={{ color: COLORS.textMuted }}>
-          {[BUSINESS.name, `ח.פ ${BUSINESS.companyId}`, BUSINESS.phone, BUSINESS.email].map((part, idx) => (
+          {[BUSINESS.name, `${BUSINESS.companyIdLabel} ${BUSINESS.companyId}`, BUSINESS.phone, BUSINESS.email].filter(Boolean).map((part, idx) => (
             <React.Fragment key={idx}>
               {idx > 0 && " | "}
               <bdi>{part}</bdi>

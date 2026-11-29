@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { BUSINESS } from "../../lib/business";
 
 export default function LoginPage() {
   const [password, setPassword] = useState("");
@@ -59,7 +60,7 @@ export default function LoginPage() {
         className="w-full max-w-xs p-6 rounded-2xl bg-white"
         style={{ boxShadow: "0 4px 20px rgba(44,42,36,0.08)" }}
       >
-        <h1 className="text-xl font-bold mb-1 text-center">I-BOX · ניהול כספי</h1>
+        <h1 className="text-xl font-bold mb-1 text-center">{BUSINESS.appName} · ניהול כספי</h1>
         <p className="text-sm text-center mb-5" style={{ color: "#8B8574" }}>
           הזן קוד גישה
         </p>

@@ -1,9 +1,10 @@
 import { Rubik } from "next/font/google";
+import { BUSINESS } from "../lib/business";
 
 const rubik = Rubik({ subsets: ["hebrew", "latin"], weight: ["400", "500", "600", "700", "800"] });
 
 export const metadata = {
-  title: "I-BOX · ניהול כספי",
+  title: `${BUSINESS.appName} · ניהול כספי`,
   description: "מעקב הכנסות, הוצאות וחובות",
 };
 
