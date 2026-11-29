@@ -15,6 +15,7 @@ import {
 } from "./shared";
 import EventsCalendar from "./EventsCalendar";
 import Quotes from "./Quotes";
+import { BUSINESS } from "../lib/business";
 
 function AddTransactionModal({ initialType, initialDate, onClose, onSave }) {
   const [type, setType] = useState(initialType || "expense");
@@ -591,13 +592,13 @@ export default function FinanceTracker() {
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-2">
             <Wallet size={17} style={{ color: COLORS.gold }} />
-            <span className="text-sm font-medium tracking-wide" style={{ color: COLORS.textMuted }}>I-BOX · ניהול כספי</span>
+            <span className="text-sm font-medium tracking-wide" style={{ color: COLORS.textMuted }}>{BUSINESS.appName} · ניהול כספי</span>
           </div>
           <button onClick={handleLogout} className="p-1.5 rounded-full" style={{ color: COLORS.textMuted }} title="התנתק">
             <LogOut size={17} />
           </button>
         </div>
-        <h1 className="text-2xl font-bold">שלום יגאל</h1>
+        <h1 className="text-2xl font-bold">שלום {BUSINESS.greetingName}</h1>
       </div>
 
       <div className="flex-1 overflow-y-auto px-5 pb-28">
