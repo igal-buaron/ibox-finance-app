@@ -79,9 +79,9 @@ export default function QuoteDocument({ quote, innerRef, width }) {
                 {it.details && it.details.length > 0 && (
                   <ul className="space-y-1">
                     {it.details.map((d, idx) => (
-                      <li key={idx} className="flex items-center justify-end gap-1.5 text-xs">
+                      <li key={idx} className="flex items-start gap-1.5 text-xs text-right">
+                        <span className="shrink-0" style={{ color: COLORS.gold }}>◆</span>
                         <span>{d}</span>
-                        <span style={{ color: COLORS.gold }}>◆</span>
                       </li>
                     ))}
                   </ul>
@@ -101,15 +101,15 @@ export default function QuoteDocument({ quote, innerRef, width }) {
         <p className="font-semibold text-sm text-center mb-2">תנאים כלליים</p>
         <ul className="space-y-1">
           {DEFAULT_TERMS.map((t, idx) => (
-            <li key={idx} className="flex items-start justify-end gap-1.5 text-xs">
-              <span className="text-right">{t}</span>
+            <li key={idx} className="flex items-start gap-1.5 text-xs">
               <span className="shrink-0">•</span>
+              <span className="text-right">{t}</span>
             </li>
           ))}
           {quote.notes && (
-            <li className="flex items-start justify-end gap-1.5 text-xs">
-              <span className="text-right">{quote.notes}</span>
+            <li className="flex items-start gap-1.5 text-xs">
               <span className="shrink-0">•</span>
+              <span className="text-right">{quote.notes}</span>
             </li>
           )}
         </ul>
@@ -125,11 +125,16 @@ export default function QuoteDocument({ quote, innerRef, width }) {
       )}
 
       <p className="text-sm mb-0.5">בברכה,</p>
-      <p className="text-sm font-bold mb-3">{BUSINESS.name} | {BUSINESS.ownerName}</p>
+      <p className="text-sm font-bold mb-3"><bdi>{BUSINESS.name}</bdi> | {BUSINESS.ownerName}</p>
 
       <div style={{ borderTop: `1px solid ${COLORS.gold}` }} className="pt-2">
         <p className="text-center text-xs" style={{ color: COLORS.textMuted }}>
-          {BUSINESS.email} | {BUSINESS.phone} | ח.פ {BUSINESS.companyId} | {BUSINESS.name}
+          {[BUSINESS.name, `ח.פ ${BUSINESS.companyId}`, BUSINESS.phone, BUSINESS.email].map((part, idx) => (
+            <React.Fragment key={idx}>
+              {idx > 0 && " | "}
+              <bdi>{part}</bdi>
+            </React.Fragment>
+          ))}
         </p>
       </div>
       </div>
