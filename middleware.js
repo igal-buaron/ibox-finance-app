@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { verifySessionToken } from "./lib/auth";
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|login|api/login|quote/|api/public-quote/|api/cron/|api/reminders-import).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|login|api/login|quote/|api/public-quote/|api/cron/|api/reminders-import|api/card-charge).*)"],
 };
 
 export async function middleware(request) {
